@@ -1,0 +1,20 @@
+# Environment & secrets
+.env
+.env.*
+!.env.sample
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local generated data & logs
+data/articles/
+logs/
+*.log
