@@ -340,7 +340,7 @@ class GeminiVectorStoreSync:
         question: str,
         *,
         store_name: str | None = None,
-        model: str = "gemini-4-hydrogen",
+        model: str = "gemini-3.1-flash-lite",
         history: list[dict[str, str]] | None = None,
     ) -> str:
         """Query OptiBot grounded strictly on the uploaded Vector Store with verbatim prompt."""
@@ -360,17 +360,17 @@ class GeminiVectorStoreSync:
 
         candidates = [
             model,
-            "gemini-4-hydrogen",
-            "gemini-3.8-flash",
-            "gemini-3.7-flash",
-            "gemini-3.5-flash",
-            "gemini-3.5-flash-lite",
             "gemini-3.1-flash-lite",
+            "gemini-3.5-flash-lite",
+            "gemini-3.6-flash",
+            "gemini-3.8-flash",
+            "gemini-3.5-flash",
         ]
         seen: set[str] = set()
         last_exc: Exception | None = None
         fast_http = types.HttpOptions(
-            retry_options=types.HttpRetryOptions(attempts=1)
+            timeout=20_000,
+            retry_options=types.HttpRetryOptions(attempts=1),
         )
         for candidate in candidates:
             if candidate in seen:
