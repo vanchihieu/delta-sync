@@ -1,6 +1,9 @@
 # Knowledge Base Delta-Sync & OptiBot Mini-Clone
 
 [![Daily Knowledge Base Delta Sync](https://github.com/vanchihieu/delta-sync/actions/workflows/daily-sync.yml/badge.svg)](https://github.com/vanchihieu/delta-sync/actions/workflows/daily-sync.yml)
+[![Live Demo — OptiBot Mini-Clone](https://img.shields.io/badge/Live_Demo-OptiBot_Mini--Clone-00c2a8?style=flat&logo=vercel)](https://delta-sync.vercel.app/)
+
+> **Live Web Chat Widget Demo (Extra Credit):** [https://delta-sync.vercel.app/](https://delta-sync.vercel.app/) — Grounded directly on the live Gemini File Search Vector Store (`optibot-support-kb`) kept fresh by the daily Docker sync job.
 
 Automated daily ingestion pipeline that pulls Help Center articles via the Zendesk API, normalizes HTML into clean Markdown (`<slug>.md`), synchronizes **only new or modified deltas** into a persistent **Google Gemini File Search Vector Store** via Python SDK, and serves an interactive **OptiBot Mini-Clone Web Chat Widget** *(Extra Credit)*.
 
