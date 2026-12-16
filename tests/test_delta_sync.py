@@ -8,7 +8,12 @@ import pytest
 
 from src.config import Settings
 from src.scraper import ScrapedArticle
-from src.vector_store import RemoteDocument, estimate_chunk_count, plan_delta
+from src.vector_store import (
+    RemoteDocument,
+    _ensure_article_url_lines,
+    estimate_chunk_count,
+    plan_delta,
+)
 
 
 def _make_article(article_id: str, slug: str, content_hash: str, words: int = 100) -> ScrapedArticle:
@@ -97,3 +102,12 @@ def test_settings_supports_generic_api_key_env_for_docker_run(
 
     settings = Settings.from_env(env_path=empty_env)
     assert settings.api_key == "docker_passed_key_123"
+
+
+def test_ensure_article_url_lines_normalizes_markdown_citations() -> None:
+    raw_reply = (
+        "- Go to Files/Assets > Apps > YouTube.\n\n"
+        "See [YouTube Guide](https://support.optisigns.com/hc/en-us/articles/360051014713)."
+    )
+    out = _ensure_article_url_lines(raw_reply)
+    assert "Article URL: https://support.optisigns.com/hc/en-us/articles/360051014713" in out

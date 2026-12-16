@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Literal
@@ -125,6 +126,32 @@ def plan_delta(
             )
 
     return plan
+
+
+def _ensure_article_url_lines(text: str, response: object | None = None) -> str:
+    """Guarantee cited OptiSigns doc URLs appear as explicit `Article URL:` lines (max 3)."""
+    cleaned = (text or "").strip()
+    if not cleaned or "article url:" in cleaned.lower():
+        return cleaned
+
+    urls = re.findall(r"https://support\.optisigns\.com/[^\s)\]>\"']+", cleaned)
+    if not urls and response is not None:
+        raw_dump = str(getattr(response, "candidates", "") or "")
+        urls = re.findall(r"https://support\.optisigns\.com/[^\s)\]>\"'\\]+", raw_dump)
+
+    unique_urls: list[str] = []
+    for url in urls:
+        trimmed = url.rstrip(".,;")
+        if trimmed not in unique_urls:
+            unique_urls.append(trimmed)
+        if len(unique_urls) == 3:
+            break
+
+    if not unique_urls:
+        return cleaned
+
+    citation_block = "\n".join(f"Article URL: {u}" for u in unique_urls)
+    return f"{cleaned}\n\n{citation_block}"
 
 
 def _extract_metadata_map(
@@ -393,7 +420,7 @@ class GeminiVectorStoreSync:
                         ],
                     ),
                 )
-                return response.text or ""
+                return _ensure_article_url_lines(response.text or "", response)
             except Exception as exc:
                 last_exc = exc
                 logger.warning("Model %s unavailable (%s); trying fallback...", candidate, exc)
