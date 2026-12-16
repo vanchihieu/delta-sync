@@ -1,0 +1,62 @@
+name: Daily Knowledge Base Delta Sync
+
+on:
+  schedule:
+    # Runs once every day at 02:00 UTC
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  delta-sync:
+    name: Scrape & Delta-Sync Vector Store (Docker)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t delta-sync:latest .
+
+      - name: Run containerized daily delta-sync job
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -o pipefail
+          mkdir -p logs
+          docker run --rm \
+            -e API_KEY="${GEMINI_API_KEY}" \
+            -v "${PWD}/logs:/app/logs" \
+            delta-sync:latest main.py --summary-json /app/logs/last-run-summary.json \
+            2>&1 | tee logs/daily-sync.log
+
+      - name: Publish run metrics to Job Summary
+        if: always() && hashFiles('logs/last-run-summary.json') != ''
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          data = json.loads(Path("logs/last-run-summary.json").read_text(encoding="utf-8"))
+          print("## Daily Knowledge Base Delta-Sync Summary\n")
+          print(f"- **Run Timestamp (UTC):** `{data['timestamp_utc']}`")
+          print(f"- **Vector Store:** `{data['store_name']}` (`{data['store_display_name']}`)")
+          print(f"- **Chunking Config:** `{data['max_tokens_per_chunk']}` tokens / `{data['max_overlap_tokens']}` overlap\n")
+          print("| Metric | Count |")
+          print("| :--- | ---: |")
+          print(f"| Articles Scraped | **{data['total_scraped']}** |")
+          print(f"| Added | **{data['added']}** |")
+          print(f"| Updated | **{data['updated']}** |")
+          print(f"| Skipped (unchanged) | **{data['skipped']}** |")
+          print(f"| Files Embedded (this run) | **{data['files_embedded']}** |")
+          print(f"| Chunks Embedded (this run) | **{data['chunks_embedded']}** |")
+          print(f"| Total Store Files / Chunks | **{data['total_files_in_store']} / {data['total_chunks_in_store']}** |")
+          PY
+
+      - name: Upload job logs & run artefact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-sync-last-run-artefact
+          path: logs/
+          retention-days: 90
