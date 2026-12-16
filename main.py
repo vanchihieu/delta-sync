@@ -21,6 +21,8 @@ def _configure_logging() -> None:
         format="%(asctime)s | %(levelname)-7s | %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
+    for noisy in ("httpx", "httpx2", "httpcore", "httpcore2", "google_genai"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
 def _build_parser() -> argparse.ArgumentParser:

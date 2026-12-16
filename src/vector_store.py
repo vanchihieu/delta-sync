@@ -340,23 +340,42 @@ class GeminiVectorStoreSync:
         question: str,
         *,
         store_name: str | None = None,
-        model: str = "gemini-2.5-flash",
+        model: str = "gemini-3.5-flash",
     ) -> str:
         """Query OptiBot grounded strictly on the uploaded Vector Store with verbatim prompt."""
         active_store = store_name or self.get_or_create_store().name
-        response = self.client.models.generate_content(
-            model=model,
-            contents=question,
-            config=types.GenerateContentConfig(
-                system_instruction=OPTIBOT_SYSTEM_PROMPT,
-                temperature=0.1,
-                tools=[
-                    types.Tool(
-                        file_search=types.FileSearch(
-                            file_search_store_names=[active_store],
-                        )
-                    )
-                ],
-            ),
-        )
-        return response.text or ""
+        candidates = [
+            model,
+            "gemini-3.8-flash",
+            "gemini-3.7-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
+        ]
+        seen: set[str] = set()
+        last_exc: Exception | None = None
+        for candidate in candidates:
+            if candidate in seen:
+                continue
+            seen.add(candidate)
+            try:
+                response = self.client.models.generate_content(
+                    model=candidate,
+                    contents=question,
+                    config=types.GenerateContentConfig(
+                        system_instruction=OPTIBOT_SYSTEM_PROMPT,
+                        temperature=0.1,
+                        tools=[
+                            types.Tool(
+                                file_search=types.FileSearch(
+                                    file_search_store_names=[active_store],
+                                )
+                            )
+                        ],
+                    ),
+                )
+                return response.text or ""
+            except Exception as exc:
+                last_exc = exc
+                logger.warning("Model %s unavailable (%s); trying fallback...", candidate, exc)
+        assert last_exc is not None
+        raise last_exc
