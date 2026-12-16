@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    { "source": "/api/status", "destination": "/api/index?route=status" },
+    { "source": "/api/chat", "destination": "/api/index?route=chat" },
+    { "source": "/", "destination": "/api/index?route=home" }
+  ]
+}

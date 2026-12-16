@@ -1,8 +1,7 @@
-"""Unit tests for the Extra-Credit OptiBot Mini-Clone HTTP endpoints."""
+"""Unit tests for the Extra-Credit OptiBot Mini-Clone HTTP & Vercel endpoints."""
 
 from __future__ import annotations
 
-import json
 import threading
 from http.server import ThreadingHTTPServer
 from typing import Iterator
@@ -10,7 +9,7 @@ from typing import Iterator
 import pytest
 import requests
 
-from src.web_app import make_handler
+from src.web_app import SlidingWindowRateLimiter, make_handler
 
 
 class _StubChatBackend:
@@ -35,7 +34,8 @@ class _StubChatBackend:
 @pytest.fixture()
 def test_server() -> Iterator[tuple[str, _StubChatBackend]]:
     stub = _StubChatBackend()
-    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(stub))
+    limiter = SlidingWindowRateLimiter(max_requests=3, window_seconds=60.0)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(stub, rate_limiter=limiter))
     host, port = server.server_address
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -47,15 +47,21 @@ def test_server() -> Iterator[tuple[str, _StubChatBackend]]:
         thread.join(timeout=3)
 
 
-def test_serves_widget_html_and_status(test_server: tuple[str, _StubChatBackend]) -> None:
+def test_serves_widget_html_noindex_and_status(test_server: tuple[str, _StubChatBackend]) -> None:
     base_url, _ = test_server
 
     html_resp = requests.get(f"{base_url}/", timeout=5)
     assert html_resp.status_code == 200
     assert "Contact Support Team" in html_resp.text
-    assert "OptiBot" in html_resp.text
+    assert 'name="robots" content="noindex, nofollow"' in html_resp.text
+    assert html_resp.headers.get("X-Robots-Tag") == "noindex, nofollow"
 
-    status_resp = requests.get(f"{base_url}/api/status", timeout=5)
+    # Verify Vercel rewrite query-param routes (`?route=home` and `?route=status`)
+    vercel_home = requests.get(f"{base_url}/api/index?route=home", timeout=5)
+    assert vercel_home.status_code == 200
+    assert "OptiBot" in vercel_home.text
+
+    status_resp = requests.get(f"{base_url}/api/index?route=status", timeout=5)
     assert status_resp.status_code == 200
     assert status_resp.json()["store_display_name"] == "optibot-support-kb"
 
@@ -69,7 +75,7 @@ def test_chat_endpoint_handles_valid_and_invalid_payloads(
     assert empty_resp.status_code == 400
 
     ok_resp = requests.post(
-        f"{base_url}/api/chat",
+        f"{base_url}/api/index?route=chat",
         json={
             "message": "How do I add a YouTube video?",
             "history": [
@@ -92,3 +98,28 @@ def test_chat_endpoint_handles_valid_and_invalid_payloads(
         {"role": "user", "text": "Hi"},
         {"role": "model", "text": "Hello!"},
     ]
+
+
+def test_per_ip_rate_limiter_blocks_excessive_bursts(
+    test_server: tuple[str, _StubChatBackend],
+) -> None:
+    base_url, _ = test_server
+    headers = {"X-Forwarded-For": "203.0.113.42"}
+
+    for _ in range(3):
+        r = requests.post(
+            f"{base_url}/api/chat",
+            json={"message": "Ping"},
+            headers=headers,
+            timeout=5,
+        )
+        assert r.status_code == 200
+
+    blocked = requests.post(
+        f"{base_url}/api/chat",
+        json={"message": "Burst 4"},
+        headers=headers,
+        timeout=5,
+    )
+    assert blocked.status_code == 429
+    assert "Rate limit" in blocked.json()["error"]
