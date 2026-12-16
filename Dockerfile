@@ -13,7 +13,8 @@ COPY docker-entrypoint.sh ./
 RUN sed -i 's/\r$//' /app/docker-entrypoint.sh && chmod +x /app/docker-entrypoint.sh
 
 COPY src/ ./src/
-COPY main.py ./
+COPY main.py web_app.py ./
 
+EXPOSE 8000
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
 CMD ["main.py"]

@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OptiBot Mini-Clone · Grounded Customer Support Assistant</title>
+  <style>
+    :root {
+      --teal-primary: #00c2a8;
+      --teal-dark: #00a58e;
+      --green-btn: #25a56a;
+      --bg-page: #f5f7fa;
+      --surface: #ffffff;
+      --bot-bubble: #f1f3f5;
+      --user-bubble: #00b89f;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --link: #0ea5e9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Simulated Portal Backdrop (matching assignment page 2) */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      color: #0f766e;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--teal-primary);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 22px;
+      font-size: 13.5px;
+      color: #4b5563;
+      font-weight: 500;
+    }
+
+    .nav-links span {
+      cursor: default;
+    }
+
+    .store-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #065f46;
+      background: #d1fae5;
+      border: 1px solid #a7f3d0;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .store-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    .banner-bar {
+      margin: 18px 28px 0;
+      background: #e0f2fe;
+      border: 1px solid #bae6fd;
+      color: #0369a1;
+      padding: 11px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .portal-shell {
+      padding: 20px 28px;
+      max-width: 960px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .portal-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .add-screen-btn {
+      background: var(--green-btn);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
+      max-width: 520px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .info-card h2 {
+      font-size: 15px;
+      margin-bottom: 8px;
+      color: #111827;
+    }
+
+    .info-card p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin-bottom: 12px;
+    }
+
+    .prompt-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .prompt-pill {
+      background: #f0fdfa;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .prompt-pill:hover {
+      background: #ccfbf1;
+      border-color: #5eead4;
+    }
+
+    .skeleton-list {
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .skeleton-row {
+      height: 46px;
+      border-bottom: 1px solid #f3f4f6;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    .skeleton-row:last-child {
+      border-bottom: none;
+    }
+
+    .online-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: #15803d;
+      background: #dcfce7;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    /* Floating OptiBot Widget */
+    .optibot-widget {
+      position: fixed;
+      right: 26px;
+      bottom: 84px;
+      width: 390px;
+      height: 590px;
+      max-height: calc(100vh - 110px);
+      background: var(--surface);
+      border-radius: 14px;
+      box-shadow: 0 16px 42px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 1000;
+      transition: width 0.2s ease, height 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .optibot-widget.expanded {
+      width: 520px;
+      height: 680px;
+    }
+
+    .optibot-widget.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px) scale(0.97);
+    }
+
+    .widget-header {
+      background: linear-gradient(135deg, #00c6ab 0%, #00ad95 100%);
+      color: #ffffff;
+      padding: 15px 16px 14px;
+      position: relative;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .header-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: none;
+      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      transition: background 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .header-sub {
+      font-size: 12px;
+      opacity: 0.94;
+      margin-bottom: 10px;
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .contact-col {
+      text-align: center;
+    }
+
+    .contact-pill {
+      display: block;
+      background: #ffffff;
+      color: #0d9488;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 999px;
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .contact-hours {
+      font-size: 10px;
+      margin-top: 4px;
+      opacity: 0.9;
+    }
+
+    /* Messages Container */
+    .chat-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+
+    .msg-group.user {
+      justify-content: flex-end;
+    }
+
+    .bot-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #e6fffa;
+      border: 1px solid #99f6e4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .bot-bubbles {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-width: 85%;
+    }
+
+    .bubble {
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+
+    .msg-group.bot .bubble {
+      background: var(--bot-bubble);
+      color: #1f2937;
+      border-top-left-radius: 4px;
+    }
+
+    .msg-group.user .bubble {
+      background: var(--user-bubble);
+      color: #ffffff;
+      max-width: 82%;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bubble ul, .bubble ol {
+      padding-left: 18px;
+      margin: 6px 0;
+    }
+
+    .bubble li {
+      margin-bottom: 5px;
+    }
+
+    .bubble li:last-child {
+      margin-bottom: 0;
+    }
+
+    .bubble p + p {
+      margin-top: 7px;
+    }
+
+    .bubble code {
+      background: rgba(15, 23, 42, 0.07);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .bubble pre {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 9px 11px;
+      border-radius: 7px;
+      overflow-x: auto;
+      margin: 7px 0;
+      font-size: 11.5px;
+    }
+
+    .bubble pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+    }
+
+    .quick-link {
+      color: #0284c7;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 12.5px;
+    }
+
+    .quick-link:hover {
+      color: #0369a1;
+    }
+
+    .citation-box {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .citation-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: #0f766e;
+      background: #ccfbf1;
+      padding: 4px 8px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .citation-link:hover {
+      background: #99f6e4;
+    }
+
+    /* Typing Indicator */
+    .typing-dots {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px 2px;
+    }
+
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      background: #9ca3af;
+      border-radius: 50%;
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes pulse {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Footer Input */
+    .widget-footer {
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 13.5px;
+      color: var(--text-main);
+      padding: 6px 4px;
+    }
+
+    .chat-input::placeholder {
+      color: #9ca3af;
+    }
+
+    .send-btn {
+      background: transparent;
+      border: none;
+      color: var(--teal-dark);
+      cursor: pointer;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: #f0fdfa;
+    }
+
+    .send-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Floating FAB Toggle */
+    .optibot-fab {
+      position: fixed;
+      right: 26px;
+      bottom: 22px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--teal-primary);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 6px 18px rgba(0, 194, 168, 0.42);
+      cursor: pointer;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1001;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .optibot-fab:hover {
+      transform: scale(1.05);
+      background: var(--teal-dark);
+    }
+  </style>
+</head>
+<body>
+  <!-- Simulated Portal Backdrop -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand"><span class="brand-dot"></span> Portal Preview</div>
+      <nav class="nav-links">
+        <span>Screens</span>
+        <span>Files / Assets</span>
+        <span>Playlists</span>
+        <span>Schedules</span>
+        <span>Templates</span>
+        <span>Engage</span>
+        <span>Analytics ▾</span>
+      </nav>
+    </div>
+    <div class="store-badge" id="storeStatusBadge">
+      <span class="store-dot"></span>
+      <span id="storeStatusText">Gemini Vector Store: optibot-support-kb</span>
+    </div>
+  </header>
+
+  <div class="banner-bar">
+    <strong>OptiBot Mini-Clone (Fullstack RAG Demo):</strong> Every answer is grounded strictly on clean Markdown docs indexed via API into the Gemini File Search Vector Store.
+  </div>
+
+  <main class="portal-shell">
+    <div class="toolbar-row">
+      <div class="portal-title">Screens Management</div>
+      <button class="add-screen-btn" type="button">＋ Add Screen</button>
+    </div>
+
+    <section class="info-card">
+      <h2>Try Grounded Knowledge-Base Queries</h2>
+      <p>
+        Click any sample question below (or type directly inside the OptiBot widget on the right) to query the live Gemini Vector Store with verbatim system instructions and automatic <code>Article URL:</code> citations:
+      </p>
+      <div class="prompt-pills">
+        <button class="prompt-pill" data-prompt="How do I add a YouTube video?">How do I add a YouTube video?</button>
+        <button class="prompt-pill" data-prompt="How do I set up and pair a screen?">How do I set up and pair a screen?</button>
+        <button class="prompt-pill" data-prompt="How do I create and use schedules?">How do I create and use schedules?</button>
+        <button class="prompt-pill" data-prompt="How do I fetch devices using the GraphQL API?">GraphQL API devices query</button>
+      </div>
+    </section>
+
+    <section class="skeleton-list">
+      <div class="skeleton-row"><span>Lobby Display — Fire TV 4K</span><span class="online-pill">Online</span></div>
+      <div class="skeleton-row"><span>Conference Room A — Android Player</span><span class="online-pill">Online</span></div>
+      <div class="skeleton-row"><span>Menu Board — Portrait Split Screen</span><span class="online-pill">Online</span></div>
+      <div class="skeleton-row"><span>Warehouse KPI Dashboard — Power BI</span><span class="online-pill">Online</span></div>
+    </section>
+  </main>
+
+  <!-- OptiBot Floating Widget -->
+  <section class="optibot-widget" id="optibotWidget" aria-label="OptiBot Customer Support Chat">
+    <div class="widget-header">
+      <div class="header-top">
+        <div class="header-title">Contact Support Team</div>
+        <div class="header-actions">
+          <button class="icon-btn" id="expandBtn" title="Expand / collapse chat">⤢</button>
+          <button class="icon-btn" id="resetBtn" title="New conversation">✎</button>
+        </div>
+      </div>
+      <div class="header-sub">Have a problem? Call our Houston team!</div>
+      <div class="contact-grid">
+        <div class="contact-col">
+          <a class="contact-pill" href="tel:+18324108132">📞 (832) 410-8132</a>
+          <div class="contact-hours">Mon - Fri: 9AM - 5PM CDT</div>
+        </div>
+        <div class="contact-col">
+          <a class="contact-pill" href="mailto:support@optisigns.com">✉ support@optisigns.com</a>
+          <div class="contact-hours">Mon - Fri: 7AM - 7PM CDT</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-body" id="chatBody"></div>
+
+    <form class="widget-footer" id="chatForm">
+      <input
+        type="text"
+        id="chatInput"
+        class="chat-input"
+        placeholder="Type your message here..."
+        autocomplete="off"
+      />
+      <button type="submit" class="send-btn" id="sendBtn" title="Send message">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+        </svg>
+      </button>
+    </form>
+  </section>
+
+  <button class="optibot-fab" id="toggleFab" title="Toggle OptiBot">✕</button>
+
+  <script>
+    const BOT_SVG = `
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="10" rx="3"></rect>
+        <circle cx="12" cy="5" r="2"></circle>
+        <path d="M12 7v4"></path>
+        <circle cx="8.5" cy="16" r="1" fill="#0d9488"></circle>
+        <circle cx="15.5" cy="16" r="1" fill="#0d9488"></circle>
+      </svg>`;
+
+    const chatBody = document.getElementById("chatBody");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const widget = document.getElementById("optibotWidget");
+    const toggleFab = document.getElementById("toggleFab");
+    const expandBtn = document.getElementById("expandBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const storeStatusText = document.getElementById("storeStatusText");
+
+    let chatHistory = [];
+    let isBusy = false;
+
+    function escapeHtml(raw) {
+      return raw
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatInline(text) {
+      let out = escapeHtml(text);
+      out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+      out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      out = out.replace(
+        /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+        '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:#0284c7">$1</a>'
+      );
+      return out;
+    }
+
+    function renderBotMarkdown(markdownText) {
+      const citations = [];
+      const codeBlocks = [];
+
+      // Extract fenced code blocks first
+      let working = (markdownText || "").replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push(`<pre><code>${escapeHtml(code.trim())}</code></pre>`);
+        return `@@CODEBLOCK_${idx}@@`;
+      });
+
+      const bodyLines = [];
+      for (const rawLine of working.split(/\r?\n/)) {
+        const trimmed = rawLine.trim();
+        const citeMatch = trimmed.match(/^(?:[-*•]\s*)?Article URL:\s*(https?:\/\/\S+)/i);
+        if (citeMatch) {
+          citations.push(citeMatch[1].replace(/[).,]+$/, ""));
+          continue;
+        }
+        bodyLines.push(rawLine);
+      }
+
+      let html = "";
+      let listMode = null; // 'ul' | 'ol'
+
+      const closeList = () => {
+        if (listMode) {
+          html += `</${listMode}>`;
+          listMode = null;
+        }
+      };
+
+      for (const line of bodyLines) {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          closeList();
+          continue;
+        }
+
+        const codeMatch = trimmed.match(/^@@CODEBLOCK_(\d+)@@$/);
+        if (codeMatch) {
+          closeList();
+          html += codeBlocks[Number(codeMatch[1])];
+          continue;
+        }
+
+        const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+        if (ulMatch) {
+          if (listMode !== "ul") {
+            closeList();
+            html += "<ul>";
+            listMode = "ul";
+          }
+          html += `<li>${formatInline(ulMatch[1])}</li>`;
+          continue;
+        }
+
+        const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+        if (olMatch) {
+          if (listMode !== "ol") {
+            closeList();
+            html += "<ol>";
+            listMode = "ol";
+          }
+          html += `<li>${formatInline(olMatch[1])}</li>`;
+          continue;
+        }
+
+        closeList();
+        html += `<p>${formatInline(trimmed)}</p>`;
+      }
+      closeList();
+
+      if (citations.length > 0) {
+        const uniqueUrls = [...new Set(citations)].slice(0, 3);
+        html += `<div class="citation-box">` +
+          uniqueUrls.map(url =>
+            `<a class="citation-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">📄 Article URL: ${escapeHtml(url)}</a>`
+          ).join("") +
+          `</div>`;
+      }
+
+      return html || `<p>${formatInline(markdownText)}</p>`;
+    }
+
+    function renderInitialGreeting() {
+      chatHistory = [];
+      chatBody.innerHTML = `
+        <div class="msg-group bot">
+          <div class="bot-avatar">${BOT_SVG}</div>
+          <div class="bot-bubbles">
+            <div class="bubble">Hi, I'm <strong>OptiBot</strong>, here to help with OptiSigns questions like "YouTube video", "Weather app", or "Schedules".</div>
+            <div class="bubble">If you need, our Support team is always available.</div>
+          </div>
+        </div>
+        <div class="msg-group bot">
+          <div class="bot-avatar">${BOT_SVG}</div>
+          <div class="bot-bubbles">
+            <div class="bubble">
+              <p><strong>Common questions on this page</strong></p>
+              <ul>
+                <li><span class="quick-link" data-prompt="How do I add a YouTube video?">How do I add a YouTube video?</span></li>
+                <li><span class="quick-link" data-prompt="How do I set up and pair a screen?">Set Up, Add, or Unpair a Screen</span></li>
+                <li><span class="quick-link" data-prompt="How do I create and use the Split Screen app?">Split Screens, Screen Zones, Layout</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      bindQuickPrompts(chatBody);
+    }
+
+    function appendUserBubble(text) {
+      const row = document.createElement("div");
+      row.className = "msg-group user";
+      row.innerHTML = `<div class="bubble">${escapeHtml(text)}</div>`;
+      chatBody.appendChild(row);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function appendTypingBubble() {
+      const row = document.createElement("div");
+      row.className = "msg-group bot";
+      row.innerHTML = `
+        <div class="bot-avatar">${BOT_SVG}</div>
+        <div class="bot-bubbles">
+          <div class="bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>
+        </div>`;
+      chatBody.appendChild(row);
+      chatBody.scrollTop = chatBody.scrollHeight;
+      return row;
+    }
+
+    function appendBotReply(markdown) {
+      const row = document.createElement("div");
+      row.className = "msg-group bot";
+      row.innerHTML = `
+        <div class="bot-avatar">${BOT_SVG}</div>
+        <div class="bot-bubbles">
+          <div class="bubble">${renderBotMarkdown(markdown)}</div>
+        </div>`;
+      chatBody.appendChild(row);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    async function sendPrompt(text) {
+      const clean = (text || "").trim();
+      if (!clean || isBusy) return;
+
+      if (widget.classList.contains("hidden")) {
+        widget.classList.remove("hidden");
+        toggleFab.textContent = "✕";
+      }
+
+      isBusy = true;
+      sendBtn.disabled = true;
+      chatInput.value = "";
+      appendUserBubble(clean);
+      const typingNode = appendTypingBubble();
+
+      try {
+        const resp = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: clean, history: chatHistory }),
+        });
+        const data = await resp.json();
+        typingNode.remove();
+
+        if (!resp.ok) {
+          appendBotReply(`⚠️ ${data.error || "Unable to reach OptiBot service."}`);
+        } else {
+          appendBotReply(data.reply);
+          chatHistory.push({ role: "user", text: clean });
+          chatHistory.push({ role: "model", text: data.reply });
+        }
+      } catch (err) {
+        typingNode.remove();
+        appendBotReply("⚠️ Network error communicating with OptiBot backend.");
+      } finally {
+        isBusy = false;
+        sendBtn.disabled = false;
+        chatInput.focus();
+      }
+    }
+
+    function bindQuickPrompts(root) {
+      root.querySelectorAll("[data-prompt]").forEach(el => {
+        el.addEventListener("click", () => sendPrompt(el.getAttribute("data-prompt")));
+      });
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendPrompt(chatInput.value);
+    });
+
+    toggleFab.addEventListener("click", () => {
+      const hidden = widget.classList.toggle("hidden");
+      toggleFab.textContent = hidden ? "💬" : "✕";
+    });
+
+    expandBtn.addEventListener("click", () => {
+      widget.classList.toggle("expanded");
+    });
+
+    resetBtn.addEventListener("click", () => {
+      renderInitialGreeting();
+    });
+
+    bindQuickPrompts(document);
+    renderInitialGreeting();
+
+    fetch("/api/status")
+      .then(r => r.ok ? r.json() : null)
+      .then(info => {
+        if (info && info.store_name) {
+          storeStatusText.textContent = `Vector Store: ${info.store_display_name} (${info.store_name.split("/").pop()})`;
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

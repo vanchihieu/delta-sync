@@ -340,19 +340,38 @@ class GeminiVectorStoreSync:
         question: str,
         *,
         store_name: str | None = None,
-        model: str = "gemini-3.5-flash",
+        model: str = "gemini-4-hydrogen",
+        history: list[dict[str, str]] | None = None,
     ) -> str:
         """Query OptiBot grounded strictly on the uploaded Vector Store with verbatim prompt."""
         active_store = store_name or self.get_or_create_store().name
+
+        contents: list[types.Content] = []
+        for turn in history or []:
+            role = turn.get("role", "")
+            text = (turn.get("text") or "").strip()
+            if role in ("user", "model") and text:
+                contents.append(
+                    types.Content(role=role, parts=[types.Part.from_text(text=text)])
+                )
+        contents.append(
+            types.Content(role="user", parts=[types.Part.from_text(text=question)])
+        )
+
         candidates = [
             model,
+            "gemini-4-hydrogen",
             "gemini-3.8-flash",
             "gemini-3.7-flash",
+            "gemini-3.5-flash",
             "gemini-3.5-flash-lite",
             "gemini-3.1-flash-lite",
         ]
         seen: set[str] = set()
         last_exc: Exception | None = None
+        fast_http = types.HttpOptions(
+            retry_options=types.HttpRetryOptions(attempts=1)
+        )
         for candidate in candidates:
             if candidate in seen:
                 continue
@@ -360,8 +379,9 @@ class GeminiVectorStoreSync:
             try:
                 response = self.client.models.generate_content(
                     model=candidate,
-                    contents=question,
+                    contents=contents,
                     config=types.GenerateContentConfig(
+                        http_options=fast_http,
                         system_instruction=OPTIBOT_SYSTEM_PROMPT,
                         temperature=0.1,
                         tools=[
