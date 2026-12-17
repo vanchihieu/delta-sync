@@ -2,8 +2,8 @@ name: Daily Knowledge Base Delta Sync
 
 on:
   schedule:
-    # Runs once every day at 02:00 UTC
-    - cron: "0 2 * * *"
+    # Runs once per day at an off-peak minute (04:17 UTC / 11:17 ICT) to avoid GitHub top-of-hour queue drops
+    - cron: "17 4 * * *"
   workflow_dispatch:
 
 jobs:

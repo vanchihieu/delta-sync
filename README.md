@@ -57,7 +57,7 @@ docker run --rm -e API_KEY="your_gemini_api_key" delta-sync main.py
 
 ## 4. Daily Scheduled Job Logs & Run Artefact
 
-- **Schedule:** Runs daily at `02:00 UTC` via containerized GitHub Actions Cron (`docker build` + `docker run`) and publishes `daily-sync.log` + `last-run-summary.json` (`added`, `updated`, `skipped`, embedded files & chunks).
+- **Schedule:** Runs daily at `04:17 UTC` via containerized GitHub Actions Cron (`docker build` + `docker run`) and publishes `daily-sync.log` + `last-run-summary.json` (`added`, `updated`, `skipped`, embedded files & chunks).
 - **Live Job Logs & Last Run Artefact:** [Daily Knowledge Base Delta Sync — Runs & Artefacts](https://github.com/vanchihieu/delta-sync/actions/workflows/daily-sync.yml)
 
 ---
